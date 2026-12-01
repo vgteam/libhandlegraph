@@ -344,6 +344,11 @@ bool nodes_are_perfect_path_neighbors(const PathHandleGraph& graph, handle_t lef
     
 }
 
+// The edge walk checks that the left handle's only outgoing edge is also
+// the right handle's only incoming edge. The optional neighbor_check(left,
+// right) tests only whether each visit to either handle has a matching
+// adjacent visit to the other in the expected orientation, including
+// repeated visits. Without the callback, check the path steps directly.
 vector<deque<handle_t>> simple_components(const PathHandleGraph& graph, int min_size = 1,
     const std::function<bool(handle_t, handle_t)>* neighbor_check = nullptr) {
     
@@ -693,6 +698,11 @@ void unchop(MutablePathDeletableHandleGraph& graph) {
         node_rank[graph.get_id(h)] = rank++;
     });
 
+    // The OpenMP pass caches path compatibility for unbranched oriented
+    // pairs so simple_components() can use those answers without rescanning paths.
+    // The component walk still follows edges and checks degrees. If OpenMP
+    // is unavailable or the pass is skipped, neighbor_check is left unset
+    // and the same path compatibility check runs on demand.
     std::vector<uint64_t> perfect_neighbors;
     std::function<bool(handle_t, handle_t)> neighbor_check;
 #ifdef _OPENMP
